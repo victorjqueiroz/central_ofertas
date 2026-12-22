@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 
 import streamlit as st
 import database
@@ -361,3 +362,208 @@ with aba5:
     elif "resultados_busca" in st.session_state:
         st.warning("Nenhum produto encontrado.")
 
+=======
+
+import streamlit as st
+import database
+
+st.set_page_config(
+    page_title="Central de Ofertas",
+    page_icon="🛍️",
+    layout="wide"
+)
+
+database.criar_tabela()
+
+st.title("🛍️ CENTRAL DE OFERTAS")
+st.caption("Painel de gerenciamento e aprovação de ofertas")
+
+ofertas = database.listar_ofertas()
+
+pendentes = [o for o in ofertas if o[8] == "Pendente"]
+aprovadas = [o for o in ofertas if o[8] == "Aprovada"]
+publicadas = [o for o in ofertas if o[8] == "Publicada"]
+
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Total", len(ofertas))
+c2.metric("Pendentes", len(pendentes))
+c3.metric("Aprovadas", len(aprovadas))
+c4.metric("Publicadas", len(publicadas))
+
+st.divider()
+
+aba1, aba2, aba3, aba4 = st.tabs([
+    "➕ Cadastrar",
+    f"⏳ Pendentes ({len(pendentes)})",
+    f"✅ Aprovadas ({len(aprovadas)})",
+    f"📢 Publicadas ({len(publicadas)})"
+])
+
+
+def exibir_oferta(oferta, permitir_edicao=False):
+    id, produto, loja, categoria, original, promocional, link, afiliado, status, data = oferta
+
+    with st.expander(f"#{id} | {produto}"):
+        desconto = 0
+
+        if original and original > 0:
+            desconto = ((original - promocional) / original) * 100
+
+        st.write(f"**Loja:** {loja}")
+        st.write(f"**Categoria:** {categoria}")
+        st.write(f"**Preço original:** R$ {original:.2f}")
+        st.write(f"**Preço atual:** R$ {promocional:.2f}")
+
+        if original and original > promocional:
+            st.success(f"Desconto calculado: {desconto:.1f}%")
+        elif original and original < promocional:
+            st.warning("O preço promocional está acima do preço original.")
+        else:
+            st.info("Sem desconto calculável.")
+
+        st.write(f"**Status:** {status}")
+        st.write(f"**Link do produto:** {link}")
+        st.write(f"**Link de afiliado:** {afiliado}")
+
+        if permitir_edicao:
+            st.divider()
+            st.write("### Editar oferta")
+
+            with st.form(f"editar_{id}"):
+                novo_produto = st.text_input("Produto", value=produto)
+                nova_loja = st.selectbox(
+                    "Loja",
+                    ["Mercado Livre", "Shopee", "Amazon", "Outra"],
+                    index=["Mercado Livre", "Shopee", "Amazon", "Outra"].index(loja)
+                    if loja in ["Mercado Livre", "Shopee", "Amazon", "Outra"]
+                    else 3
+                )
+                nova_categoria = st.text_input(
+                    "Categoria", value=categoria or ""
+                )
+                novo_original = st.number_input(
+                    "Preço original",
+                    min_value=0.0,
+                    value=float(original or 0)
+                )
+                novo_promocional = st.number_input(
+                    "Preço promocional",
+                    min_value=0.01,
+                    value=float(promocional)
+                )
+                novo_link = st.text_input(
+                    "Link do produto", value=link or ""
+                )
+                novo_afiliado = st.text_input(
+                    "Link de afiliado", value=afiliado or ""
+                )
+
+                salvar = st.form_submit_button("💾 Salvar alterações")
+
+                if salvar:
+                    if not novo_produto.strip():
+                        st.error("Informe o nome do produto.")
+                    else:
+                        database.atualizar_oferta(id, (
+                            novo_produto,
+                            nova_loja,
+                            nova_categoria,
+                            novo_original,
+                            novo_promocional,
+                            novo_link,
+                            novo_afiliado
+                        ))
+                        st.success("Oferta atualizada!")
+                        st.rerun()
+
+        if status == "Pendente":
+            col1, col2 = st.columns(2)
+
+            if col1.button("✅ Aprovar", key=f"aprovar_{id}"):
+                database.alterar_status(id, "Aprovada")
+                st.rerun()
+
+            if col2.button("❌ Reprovar", key=f"reprovar_{id}"):
+                database.alterar_status(id, "Reprovada")
+                st.rerun()
+
+        elif status == "Aprovada":
+            if st.button("↩️ Voltar para pendentes", key=f"voltar_{id}"):
+                database.alterar_status(id, "Pendente")
+                st.rerun()
+
+
+with aba1:
+    st.subheader("Cadastrar nova oferta")
+
+    with st.form("cadastro_oferta"):
+        produto = st.text_input("Nome do produto")
+
+        loja = st.selectbox(
+            "Loja",
+            ["Mercado Livre", "Shopee", "Amazon", "Outra"]
+        )
+
+        categoria = st.selectbox(
+            "Categoria",
+            ["Eletrônicos", "Casa", "Moda", "Automotivo",
+             "Informática", "Beleza", "Outros"]
+        )
+
+        col1, col2 = st.columns(2)
+
+        preco_original = col1.number_input(
+            "Preço original (R$)", min_value=0.0
+        )
+
+        preco_promocional = col2.number_input(
+            "Preço promocional (R$)", min_value=0.01
+        )
+
+        link_produto = st.text_input("Link do produto")
+        link_afiliado = st.text_input("Link de afiliado")
+
+        enviar = st.form_submit_button("Cadastrar oferta")
+
+        if enviar:
+            if not produto.strip():
+                st.error("Informe o nome do produto.")
+            else:
+                database.cadastrar_oferta((
+                    produto, loja, categoria,
+                    preco_original, preco_promocional,
+                    link_produto, link_afiliado
+                ))
+                st.success("Oferta cadastrada!")
+                st.rerun()
+
+
+with aba2:
+    st.subheader("Ofertas aguardando aprovação")
+
+    if pendentes:
+        for oferta in pendentes:
+            exibir_oferta(oferta, permitir_edicao=True)
+    else:
+        st.info("Não existem ofertas pendentes.")
+
+
+with aba3:
+    st.subheader("Ofertas aprovadas")
+
+    if aprovadas:
+        for oferta in aprovadas:
+            exibir_oferta(oferta, permitir_edicao=True)
+    else:
+        st.info("Nenhuma oferta aprovada.")
+
+
+with aba4:
+    st.subheader("Histórico de publicações")
+
+    if publicadas:
+        for oferta in publicadas:
+            exibir_oferta(oferta)
+    else:
+        st.info("Nenhuma oferta publicada até o momento.")
+>>>>>>> origin/main
