@@ -29,6 +29,24 @@ def buscar_produtos(termo):
         "Authorization": f"Bearer {token}"
     }
 
+    teste = requests.get(
+        "https://api.mercadolibre.com/users/me",
+        headers=cabecalhos,
+        timeout=20
+    )
+
+    if teste.status_code == 200:
+        perfil = teste.json()
+        raise RuntimeError(
+            "TESTE DE AUTENTICAÇÃO: SUCESSO! "
+            f"ID da conta: {perfil.get('id')}"
+        )
+    else:
+        raise RuntimeError(
+            "TESTE DE AUTENTICAÇÃO FALHOU: "
+            f"HTTP {teste.status_code} - {teste.text}"
+        )
+
     try:
         resposta = requests.get(
             URL_BUSCA,
