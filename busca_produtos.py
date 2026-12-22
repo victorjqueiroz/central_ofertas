@@ -41,10 +41,15 @@ def buscar_produtos(termo):
         dados = resposta.json()
 
     except requests.RequestException as erro:
-        raise RuntimeError(
-            f"Erro ao consultar o Mercado Livre: {erro}"
-        )
+        detalhes = ""
 
+        if erro.response is not None:
+            detalhes = erro.response.text
+
+        raise RuntimeError(
+            f"Erro ao consultar o Mercado Livre: {erro}\n"
+            f"Resposta da API: {detalhes}"
+        )
     resultados = []
 
     for item in dados.get("results", []):
